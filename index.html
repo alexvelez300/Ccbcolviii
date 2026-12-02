@@ -146,10 +146,6 @@ textarea{width:100%;min-height:92px;font:inherit;font-size:.86rem;line-height:1.
 .pip.on{opacity:1;background:currentColor}
 .locked{background:var(--warn-bg);color:var(--warn);border-radius:9px;padding:12px 13px;font-size:.84rem;line-height:1.5}
 .scale button[disabled],.dec[disabled],textarea[disabled]{opacity:.5;cursor:not-allowed}
-.dec[data-mod].sel{background:var(--good-bg);color:var(--good);border-color:var(--good)}
-.dec[data-mod].sel.cambio{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
-.saved{font-size:.78rem;margin-top:8px;min-height:1.2em;font-weight:500}
-.saved.ok{color:var(--good)} .saved.mal{color:var(--bad)} .saved.va{color:var(--muted)}
 .setup{background:var(--bad-bg);color:var(--bad);border-radius:9px;padding:14px 16px;margin:0 0 14px;
   font-size:.86rem;line-height:1.55}
 .setup b{font-weight:600}
@@ -1409,7 +1405,7 @@ textarea{width:100%;min-height:92px;font:inherit;font-size:.86rem;line-height:1.
 /* ====== CONFIGURACIÓN ======
    API: la URL de la aplicación web del Apps Script, la que termina en /exec.
    CLAVE: el mismo texto que pusiste en la variable CLAVE del script.        */
-var API   = "https://script.google.com/macros/s/AKfycbzEp6_HBUNX81g5GWFi1HCdS_9twqoBfjS3Y0EUs3a3GSkLChbhjXBqaNCAyhSjIwJW/exec";
+var API   = "https://script.google.com/macros/s/AKfycbwasN_PXe2AjB4BEzjeSShkEfJ0V0KdJQM1HA6cbqBVEH33ibB4HSIDrqTlTQiy90sL9A/exec";
 var CLAVE = "ccbcol-2027";
 /* =========================== */
 
@@ -1442,19 +1438,8 @@ function hora(){var d=new Date();
   return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2);}
 function motivo(e){ if(!e) return "sin detalle"; if(typeof e==="string") return e;
   return String(e.message||e.error||e.name||e).slice(0,200); }
-var MSG={t:"",malo:false,clase:"ok"};
-function pintarSv(){
-  var sv=document.getElementById("sv");
-  if(!sv||!MSG.t) return;
-  sv.textContent=(MSG.malo?"⚠ ":"")+MSG.t;
-  sv.className="saved "+(MSG.malo?"mal":(MSG.clase||"ok"));
-}
-function diag(t,malo,clase){
-  var el=document.getElementById("diag");
-  if(el){ el.innerHTML=(malo?"⚠ ":"")+esc(t); el.style.color=malo?"var(--bad)":"var(--muted)"; }
-  MSG={t:t,malo:!!malo,clase:clase||"ok"};
-  pintarSv();
-}
+function diag(t,malo){ var el=document.getElementById("diag"); if(!el) return;
+  el.innerHTML=(malo?"⚠ ":"")+esc(t); el.style.color=malo?"var(--bad)":"var(--muted)"; }
 function clave(envio,evId){ return evId+"||"+envio; }
 
 /* ---------------- almacenamiento local: solo lo no confirmado ---------------- */
@@ -1519,14 +1504,14 @@ function enviarPendientes(){
   if(!ks.length) return;
   var k=ks[0], p=ST.pend[k];
   ST.enVuelo=true;
-  diag("Guardando…",false,"va");
+  diag("Guardando en la hoja…");
   pedir({clave:CLAVE, accion:"revision", revision:{
       evaluador:p.evId, envio:p.envio, sc:p.sc||{},
       decision:p.dec||"", modalidad:p.mod||"", comentario:p.txt||""}})
    .then(function(resp){
       ST.enVuelo=false;
       aplicarEstado(resp);
-      diag("Guardado en la hoja a las "+hora(),false,"ok");
+      diag("Guardado en la hoja a las "+hora());
       renderEv(); renderStats(); renderList(); if(active) renderPanel();
       if(Object.keys(ST.pend).length) setTimeout(enviarPendientes,400);
    })
@@ -1537,7 +1522,7 @@ function enviarPendientes(){
       setTimeout(enviarPendientes,8000);
    });
 }
-function programarEnvio(){ diag("Sin guardar todav\u00eda\u2026",false,"va"); clearTimeout(ST.timer); ST.timer=setTimeout(enviarPendientes,700); }
+function programarEnvio(){ clearTimeout(ST.timer); ST.timer=setTimeout(enviarPendientes,700); }
 
 /* ---------------- modelo ---------------- */
 function evs(){ return ST.evs.slice().sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre),"es");}); }
@@ -1807,8 +1792,7 @@ function renderPanel(){
     ((!bloqueado && r.dec && r.dec!=="rechazar")
       ? '<div class="lbl">¿En qué modalidad lo aceptas?</div>'+
         '<div class="decs">'+MODS.map(function(m){
-          var elegida=(r.mod||s.modalidad)===m;
-          return '<button class="dec'+(elegida?' sel':'')+(elegida&&m!==s.modalidad?' cambio':'')+'" data-mod="'+esc(m)+'">'+esc(m)+
+          return '<button class="dec'+((r.mod||s.modalidad)===m?' sel':'')+'" data-mod="'+esc(m)+'">'+esc(m)+
             (m===s.modalidad?' <span style="font-weight:400;opacity:.7">(la solicitada)</span>':'')+'</button>';
         }).join("")+'</div>'+
         ((r.mod&&r.mod!==s.modalidad)
@@ -1850,7 +1834,6 @@ function renderPanel(){
       th=setTimeout(function(){ pendSave(); programarEnvio(); renderList(); renderStats(); },500);
     };
   }
-  pintarSv();
   var bk=box.querySelector("#back");
   if(bk) bk.onclick=function(){ active=null; renderPanel(); renderList(); window.scrollTo(0,0); };
 }
